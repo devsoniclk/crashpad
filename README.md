@@ -1,5 +1,10 @@
 # crashpad
 
+[![Follow on GitHub](https://img.shields.io/github/followers/devsoniclk?label=Follow%20%40devsoniclk&style=social)](https://github.com/devsoniclk)
+[![Star on GitHub](https://img.shields.io/github/stars/devsoniclk/crashpad?style=social)](https://github.com/devsoniclk/crashpad)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+
+
 DeFi transactions are irreversible. An autonomous agent executing at machine speed with a bad slippage parameter, or one that got sandwiched, has no recourse.
 
 Crashpad intercepts every transaction before it hits the chain, simulates it against forked state, and enforces hard limits. Trades that would blow past your slippage cap get blocked. Large transactions get routed through private mempools. Circular reward flows that look like farming loops get flagged.
@@ -87,3 +92,10 @@ Fork simulation currently uses `eth_call` approximation. Full `debug_traceCall` 
 ## License
 
 MIT
+
+---
+
+### 🌟 Part of the Sovereign Agent Fleet
+Engineered by **[Lakshitha Dananjaya](https://github.com/devsoniclk)** (`@devsoniclk`) | [X / Twitter](https://x.com/BeingDananjaye) | [dlxconsult.com](https://dlxconsult.com)
+
+⭐ **Star this repository** to bookmark it and follow [@devsoniclk](https://github.com/devsoniclk) for production-grade agent security and quant trading tools.
