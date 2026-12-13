@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // src/cli.ts — CLI: simulate, guard, rules check
 
 import { Command } from 'commander';
