@@ -10,7 +10,7 @@ DeFi transactions are irreversible. An autonomous agent executing at machine spe
 Crashpad intercepts every transaction before it hits the chain, simulates it against forked state, and enforces hard limits. Trades that would blow past your slippage cap get blocked. Large transactions get routed through private mempools. Circular reward flows that look like farming loops get flagged.
 
 ```bash
-npm install crashpad
+npm install github:devsoniclk/crashpad
 ```
 
 ```typescript
