@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { loadRules, validateRules, evaluateRules, CrashpadRules } from '../src/rules';
 import { SimulationResult } from '../src/simulate';
-import { resolve } from 'path';
+import { join, resolve } from 'path';
+import { mkdtempSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
 
 const DEFAULT_RULES: CrashpadRules = {
   slippage: { max_bps: 50 },
@@ -31,6 +33,25 @@ describe('Rules', () => {
       expect(rules.loss.max_per_action_usd).toBe(25);
     });
 
+    it('keeps defaults for keys a partial file leaves out', () => {
+      const dir = mkdtempSync(join(tmpdir(), 'crashpad-'));
+      const file = join(dir, 'partial.yaml');
+      writeFileSync(file, 'loss:\n  max_per_day_usd: 200\nslippage:\n  max_bps: 30\n');
+      const rules = loadRules(file);
+      expect(rules.loss.max_per_day_usd).toBe(200);
+      expect(rules.loss.max_per_action_usd).toBe(25);
+      expect(rules.slippage.max_bps).toBe(30);
+      expect(rules.position.max_usd).toBe(1000);
+      expect(validateRules(rules)).toHaveLength(0);
+    });
+
+    it('returns defaults for an empty file', () => {
+      const dir = mkdtempSync(join(tmpdir(), 'crashpad-'));
+      const file = join(dir, 'empty.yaml');
+      writeFileSync(file, '');
+      expect(loadRules(file)).toEqual(DEFAULT_RULES);
+    });
+
     it('returns defaults for missing file', () => {
       const rules = loadRules('/nonexistent/path.yaml');
       expect(rules).toEqual(DEFAULT_RULES);
@@ -41,6 +62,22 @@ describe('Rules', () => {
     it('passes for valid rules', () => {
       const errors = validateRules(DEFAULT_RULES);
       expect(errors).toHaveLength(0);
+    });
+
+    it('accepts 0 for the reward-hack limits', () => {
+      const errors = validateRules({
+        ...DEFAULT_RULES,
+        rewardhack: { max_circular_flows: 0, max_self_deals_per_hour: 0 },
+      });
+      expect(errors).toHaveLength(0);
+    });
+
+    it('rejects a missing reward-hack limit', () => {
+      const errors = validateRules({
+        ...DEFAULT_RULES,
+        rewardhack: { max_circular_flows: 3 } as CrashpadRules['rewardhack'],
+      });
+      expect(errors).toEqual(['rewardhack.max_self_deals_per_hour must be >= 0']);
     });
 
     it('fails for missing slippage', () => {

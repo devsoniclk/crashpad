@@ -40,10 +40,29 @@ const DEFAULT_RULES: CrashpadRules = {
 export function loadRules(yamlPath?: string): CrashpadRules {
   if (yamlPath && existsSync(yamlPath)) {
     const raw = readFileSync(yamlPath, 'utf-8');
-    const parsed = parseYaml(raw);
-    return { ...DEFAULT_RULES, ...parsed };
+    const parsed = (parseYaml(raw) ?? {}) as Partial<CrashpadRules>;
+    return mergeRules(parsed);
   }
-  return { ...DEFAULT_RULES };
+  return mergeRules({});
+}
+
+/**
+ * Fill in missing values section by section. A file that sets only
+ * `loss.max_per_day_usd` keeps the default `loss.max_per_action_usd`
+ * instead of leaving it undefined, which would switch that limit off.
+ */
+function mergeRules(partial: Partial<CrashpadRules>): CrashpadRules {
+  return {
+    slippage: { ...DEFAULT_RULES.slippage, ...partial.slippage },
+    position: { ...DEFAULT_RULES.position, ...partial.position },
+    loss: { ...DEFAULT_RULES.loss, ...partial.loss },
+    mev: { ...DEFAULT_RULES.mev, ...partial.mev },
+    rewardhack: { ...DEFAULT_RULES.rewardhack, ...partial.rewardhack },
+  };
+}
+
+function isNonNegative(value: unknown): boolean {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
 }
 
 /**
@@ -68,13 +87,10 @@ export function validateRules(rules: Partial<CrashpadRules>): string[] {
   if (rules.mev?.route_private_above_usd === undefined) {
     errors.push('mev.route_private_above_usd is required');
   }
-  if (!rules.rewardhack?.max_circular_flows || rules.rewardhack.max_circular_flows < 0) {
+  if (!isNonNegative(rules.rewardhack?.max_circular_flows)) {
     errors.push('rewardhack.max_circular_flows must be >= 0');
   }
-  if (
-    !rules.rewardhack?.max_self_deals_per_hour ||
-    rules.rewardhack.max_self_deals_per_hour < 0
-  ) {
+  if (!isNonNegative(rules.rewardhack?.max_self_deals_per_hour)) {
     errors.push('rewardhack.max_self_deals_per_hour must be >= 0');
   }
 
