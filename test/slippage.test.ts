@@ -51,4 +51,25 @@ describe('SlippageGuard', () => {
     // expected 20000, actual 19800 → 100 bps
     expect(guard.calculateSlippage('20000', '19800')).toBe(100);
   });
+
+  it('a better than expected fill is not slippage', () => {
+    // expected 10000, actual 10500 → receiving more is fine
+    const result = guard.check(makeSimResult({ predictedOut: '10500' }), '10000', 50);
+    expect(result.ok).toBe(true);
+    expect(result.actualSlippage).toBe(0);
+  });
+
+  it('rounds a shortfall up so it is not hidden under the cap', () => {
+    // expected 100000, actual 99490 → 51 bps exactly; 99491 → 50.9 bps → 51
+    expect(guard.calculateSlippage('100000', '99490')).toBe(51);
+    expect(guard.calculateSlippage('100000', '99491')).toBe(51);
+    const result = guard.check(makeSimResult({ predictedOut: '99491' }), '100000', 50);
+    expect(result.ok).toBe(false);
+  });
+
+  it('fails closed when an amount cannot be read', () => {
+    const result = guard.check(makeSimResult({ predictedOut: 'not-a-number' }), '10000', 50);
+    expect(result.ok).toBe(false);
+    expect(result.reason).toContain('Could not read');
+  });
 });

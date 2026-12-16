@@ -35,10 +35,17 @@ export class SlippageGuard {
       };
     }
 
-    const actualSlippage = this.calculateSlippage(
-      expectedOut,
-      simulation.predictedOut
-    );
+    let actualSlippage: number;
+    try {
+      actualSlippage = this.calculateSlippage(expectedOut, simulation.predictedOut);
+    } catch {
+      return {
+        ok: false,
+        actualSlippage: 0,
+        maxSlippage: maxSlippageBps,
+        reason: 'Could not read expected or predicted output amount',
+      };
+    }
 
     const ok = actualSlippage <= maxSlippageBps;
 
@@ -53,16 +60,19 @@ export class SlippageGuard {
   }
 
   /**
-   * Calculate slippage in basis points between expected and actual amounts.
-   * slippage = |expected - actual| / expected * 10000
+   * Calculate slippage in basis points: how far the actual amount falls short
+   * of the expected one. Receiving more than expected is not slippage (0).
+   * slippage = max(expected - actual, 0) / expected * 10000, rounded up so a
+   * shortfall just over the cap is not read as being at the cap.
+   * Throws if either amount is not a whole number.
    */
   calculateSlippage(expected: string, actual: string): number {
     if (!expected || expected === '0') return 0;
     const expectedBn = BigInt(expected);
     const actualBn = BigInt(actual);
-    if (expectedBn === 0n) return 0;
+    if (expectedBn <= 0n) return 0;
 
-    const diff = expectedBn > actualBn ? expectedBn - actualBn : actualBn - expectedBn;
-    return Number((diff * 10000n) / expectedBn);
+    const shortfall = expectedBn > actualBn ? expectedBn - actualBn : 0n;
+    return Number((shortfall * 10000n + expectedBn - 1n) / expectedBn);
   }
 }
